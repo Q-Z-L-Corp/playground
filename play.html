@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#133f35">
+  <title>Play | Paul &amp; Grayson's Playground</title>
+  <link rel="icon" href="assets/playground.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="games.js" defer></script>
+  <script src="playground.js" defer></script>
+</head>
+<body class="player-page">
+  <div class="player-shell">
+    <header class="player-header">
+      <a class="back-link" href="index.html#games"><span aria-hidden="true">&larr;</span> Playground</a>
+      <h1 id="game-title">Choose a game</h1>
+      <button class="secondary-button" id="fullscreen-button" type="button" hidden>Fullscreen</button>
+    </header>
+    <main>
+      <section id="player" class="player-stage" aria-label="Game player" hidden></section>
+      <section class="player-info" id="game-info" hidden>
+        <div><p class="eyebrow" id="game-category"></p><h2>How to play</h2><p id="game-controls"></p></div>
+        <div class="play-tip"><strong>Make yourself at home.</strong><p>Click inside the game before using your keyboard. Fullscreen gives you more room; press Esc to leave it.</p><a id="direct-link">Open the game on its own &nearr;</a></div>
+      </section>
+      <p class="player-message" id="player-message" role="status">Choose a game from the <a href="index.html#games">playground</a> to start playing.</p>
+      <noscript><p class="player-message">Enable JavaScript to use this launcher, or open a game directly from the playground.</p></noscript>
+    </main>
+    <footer class="player-footer">A LITTLE WORLD BY PAUL &amp; GRAYSON</footer>
+  </div>
+</body>
+</html>

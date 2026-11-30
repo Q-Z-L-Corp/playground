@@ -1,0 +1,14 @@
+{
+  "name": "paul-grayson-playground",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local arcade for Paul and Grayson's browser games.",
+  "workspaces": ["games/*"],
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

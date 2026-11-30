@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183c31">
+  <title>Greenhold — Castle Builder</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f5f0dc;
+      background: #10251f;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 18px 36px;
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(166, 190, 113, .16), transparent 58%),
+        #10251f;
+    }
+
+    button { color: inherit; font: inherit; }
+
+    .game-shell { width: min(100%, 1120px); margin: 0 auto; }
+
+    .masthead {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: #e4ba70;
+      font-size: .7rem;
+      font-weight: 850;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.2rem, 6vw, 3.8rem);
+      font-weight: 600;
+      letter-spacing: -.055em;
+      line-height: .96;
+    }
+
+    .tagline {
+      max-width: 290px;
+      margin: 0 0 3px;
+      color: #afc0a9;
+      font-size: .9rem;
+      line-height: 1.55;
+      text-align: right;
+    }
+
+    .game-frame {
+      overflow: hidden;
+      border: 1px solid rgba(226, 209, 164, .2);
+      border-radius: 18px;
+      background: #183229;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(226, 209, 164, .14);
+      background: #172d25;
+    }
+
+    .topbar-title { margin: 0; font-size: .82rem; font-weight: 800; letter-spacing: .12em; }
+    .topbar-hint { margin: 3px 0 0; color: #98ad9d; font-size: .76rem; }
+
+    .resources { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+
+    .resource {
+      min-width: 88px;
+      padding: 8px 11px;
+      border: 1px solid rgba(226, 209, 164, .13);
+      border-radius: 9px;
+      background: rgba(5, 17, 13, .27);
+      font-size: .82rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .resource span { margin-right: 5px; }
+
+    .arena-wrap { position: relative; background: #83a65e; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .toolbox {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 8px;
+      padding: 13px 15px;
+      border-top: 1px solid rgba(226, 209, 164, .13);
+      border-bottom: 1px solid rgba(226, 209, 164, .13);
+      background: #172d25;
+    }
+
+    .tool {
+      display: flex;
+      flex: 1 1 112px;
+      min-width: 92px;
+      min-height: 52px;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border: 1px solid rgba(226, 209, 164, .16);
+      border-radius: 10px;
+      background: #203b30;
+      cursor: pointer;
+      text-align: left;
+      transition: background .15s, border-color .15s, transform .15s;
+    }
+
+    .tool:hover { transform: translateY(-1px); border-color: rgba(228, 186, 112, .65); }
+    .tool[aria-pressed="true"] { border-color: #e4ba70; background: #344a34; box-shadow: inset 0 0 0 1px #e4ba70; }
+    .tool-icon { width: 25px; flex: 0 0 25px; font-size: 1.25rem; text-align: center; }
+    .tool-name { display: block; font-size: .77rem; font-weight: 800; }
+    .tool-cost { display: block; margin-top: 2px; color: #afc0a9; font-size: .65rem; }
+
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      background: #142920;
+    }
+
+    .status { min-height: 1.35em; margin: 0; color: #d7ddc5; font-size: .8rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .action {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid rgba(226, 209, 164, .22);
+      border-radius: 8px;
+      background: #203b30;
+      cursor: pointer;
+      font-size: .76rem;
+      font-weight: 750;
+      transition: background .15s, border-color .15s;
+    }
+
+    .action:hover:not(:disabled) { border-color: #e4ba70; background: #2b4939; }
+    .action.primary { border-color: #dfb566; background: #d6a957; color: #233323; }
+    .action.primary:hover:not(:disabled) { background: #ebc675; }
+    .action:disabled { cursor: not-allowed; opacity: .42; }
+
+    .goals {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      padding: 14px 15px 16px;
+      background: #1a3329;
+    }
+
+    .goal {
+      padding: 9px 10px;
+      border: 1px solid rgba(226, 209, 164, .12);
+      border-radius: 9px;
+      background: rgba(5, 17, 13, .19);
+    }
+
+    .goal-label { display: block; color: #9fb3a1; font-size: .63rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .goal-value { display: block; margin-top: 4px; font-size: .83rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .goal.done { border-color: rgba(151, 196, 128, .38); background: rgba(84, 132, 72, .19); }
+    .goal.done .goal-value { color: #b7db91; }
+
+    .instructions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      color: #9fb3a1;
+      font-size: .72rem;
+      line-height: 1.5;
+    }
+
+    .key {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid rgba(226, 209, 164, .25);
+      border-radius: 4px;
+      color: #e9dfc5;
+      font-size: .68rem;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    button:focus-visible, canvas:focus-visible { outline: 3px solid #ffe49a; outline-offset: 3px; }
+
+    @media (max-width: 700px) {
+      body { padding: 18px 10px 24px; }
+      .masthead { align-items: flex-start; margin: 0 4px 14px; }
+      .tagline { max-width: 145px; font-size: .76rem; }
+      .topbar { align-items: flex-start; flex-direction: column; padding: 12px; }
+      .resources { width: 100%; justify-content: stretch; }
+      .resource { flex: 1; min-width: 0; padding: 7px 5px; font-size: .76rem; }
+      .toolbox { gap: 6px; padding: 10px; }
+      .tool { flex-basis: calc(33.333% - 6px); min-width: 84px; min-height: 46px; gap: 5px; padding: 6px; }
+      .tool-icon { width: 21px; flex-basis: 21px; font-size: 1.05rem; }
+      .tool-name { font-size: .7rem; }
+      .tool-cost { font-size: .58rem; }
+      .bottom-bar { align-items: flex-start; flex-direction: column; padding: 11px 12px; }
+      .actions { width: 100%; }
+      .action { flex: 1; }
+      .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 11px 10px; }
+      .instructions { flex-direction: column; padding: 10px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">A little kingdom is yours</p>
+        <h1>Greenhold</h1>
+      </div>
+      <p class="tagline">Raise your own castle, one stone at a time. Gather supplies, plan your walls, and make it your own.</p>
+    </header>
+
+    <section class="game-frame" aria-label="Greenhold castle builder">
+      <div class="topbar">
+        <div>
+          <p class="topbar-title">THE BUILDING GROUNDS</p>
+          <p class="topbar-hint">Pick a piece, then click or drag on the meadow to build.</p>
+        </div>
+        <div class="resources" aria-label="Building supplies">
+          <div class="resource" aria-label="Stone"><span aria-hidden="true">🪨</span><span id="stone-count">90</span></div>
+          <div class="resource" aria-label="Timber"><span aria-hidden="true">🪵</span><span id="wood-count">30</span></div>
+          <div class="resource" aria-label="Gold"><span aria-hidden="true">🪙</span><span id="gold-count">12</span></div>
+          <div class="resource" aria-label="Castle health"><span aria-hidden="true">🏰</span><span id="castle-health">100%</span></div>
+          <div class="resource" aria-label="Raid round"><span aria-hidden="true">⚔️</span><span id="raid-round">Build</span></div>
+        </div>
+      </div>
+
+      <div class="arena-wrap">
+        <canvas id="meadow" width="960" height="560" tabindex="0" role="img" aria-label="Castle building meadow on a tile grid. Select a piece and click a tile to place it."></canvas>
+      </div>
+
+      <div class="toolbox" role="group" aria-label="Choose a building piece or guard">
+        <button class="tool" type="button" data-tool="wall" aria-pressed="true" aria-keyshortcuts="1">
+          <span class="tool-icon" aria-hidden="true">🧱</span><span><span class="tool-name">Wall</span><span class="tool-cost">3 stone · 1</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="tower" aria-pressed="false" aria-keyshortcuts="2">
+          <span class="tool-icon" aria-hidden="true">🗼</span><span><span class="tool-name">Tower</span><span class="tool-cost">14 stone · 2×2 · 2</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="keep" aria-pressed="false" aria-keyshortcuts="3">
+          <span class="tool-icon" aria-hidden="true">🏰</span><span><span class="tool-name">Keep</span><span class="tool-cost">24 stone · 8 wood · 3×2 · 3</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="gate" aria-pressed="false" aria-keyshortcuts="4">
+          <span class="tool-icon" aria-hidden="true">🚪</span><span><span class="tool-name">Gate</span><span class="tool-cost">7 stone · 4 wood · 4</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="flag" aria-pressed="false" aria-keyshortcuts="5">
+          <span class="tool-icon" aria-hidden="true">🚩</span><span><span class="tool-name">Flag</span><span class="tool-cost">3 wood · 2 gold · 5</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="path" aria-pressed="false" aria-keyshortcuts="6">
+          <span class="tool-icon" aria-hidden="true">🟫</span><span><span class="tool-name">Stone path</span><span class="tool-cost">1 stone · 6</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="tree" aria-pressed="false" aria-keyshortcuts="7">
+          <span class="tool-icon" aria-hidden="true">🌳</span><span><span class="tool-name">Oak tree</span><span class="tool-cost">2 wood · 7</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="soldier" aria-pressed="false" aria-keyshortcuts="8">
+          <span class="tool-icon" aria-hidden="true">🛡️</span><span><span class="tool-name">Soldier</span><span class="tool-cost">2 wood · 1 gold · 8</span></span>
+        </button>
+        <button class="tool" type="button" data-tool="remove" aria-pressed="false" aria-keyshortcuts="9">
+          <span class="tool-icon" aria-hidden="true">⛏️</span><span><span class="tool-name">Remove</span><span class="tool-cost">Half-cost refund · 9</span></span>
+        </button>
+      </div>
+
+      <div class="bottom-bar">
+        <p class="status" id="status" role="status" aria-live="polite">Your plot is ready. Start laying out your stronghold!</p>
+        <div class="actions">
+          <button class="action" id="undo-button" type="button" disabled>↶ Undo</button>
+          <button class="action primary" id="gather-button" type="button">Gather supplies +</button>
+          <button class="action primary" id="raid-button" type="button" disabled>Complete the castle to unlock raids</button>
+          <button class="action" id="clear-button" type="button">Clear plot</button>
+        </div>
+      </div>
+
+      <div class="goals" aria-label="Castle building goals">
+        <div class="goal" id="goal-keep"><span class="goal-label">Royal keep</span><span class="goal-value">Build 1 · 3</span></div>
+        <div class="goal" id="goal-towers"><span class="goal-label">Watchtowers</span><span class="goal-value">Build 4 · 2</span></div>
+        <div class="goal" id="goal-walls"><span class="goal-label">Outer walls</span><span class="goal-value">Build 12 · 1</span></div>
+        <div class="goal" id="goal-gate"><span class="goal-label">Main gate</span><span class="goal-value">Build 1 · 4</span></div>
+        <div class="goal" id="goal-flag"><span class="goal-label">Castle colours</span><span class="goal-value">Raise a flag · 5</span></div>
+        <div class="goal" id="goal-soldiers"><span class="goal-label">Royal guards</span><span class="goal-value">Recruit 4 · 8</span></div>
+      </div>
+
+      <div class="instructions">
+        <span><strong>Castle challenge:</strong> build your keep, walls, and guards. Then launch raids and defend your castle.</span>
+        <span><strong>Keys:</strong> <span class="key">1</span>–<span class="key">9</span> choose a tool · <span class="key">Esc</span> switch to remove · guards fight automatically</span>
+      </div>
+    </section>
+    <p class="visually-hidden" id="announcer" aria-live="polite"></p>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('meadow');
+      const ctx = canvas.getContext('2d');
+      const status = document.getElementById('status');
+      const announcer = document.getElementById('announcer');
+      const undoButton = document.getElementById('undo-button');
+      const stoneCount = document.getElementById('stone-count');
+      const woodCount = document.getElementById('wood-count');
+      const goldCount = document.getElementById('gold-count');
+      const castleHealthValue = document.getElementById('castle-health');
+      const raidRoundValue = document.getElementById('raid-round');
+      const raidButton = document.getElementById('raid-button');
+      const gatherButton = document.getElementById('gather-button');
+      const width = canvas.width;
+      const height = canvas.height;
+      const columns = 24;
+      const rows = 14;
+      const tile = 40;
+      const tools = [...document.querySelectorAll('[data-tool]')];
+      const definitions = {
+        wall: { width: 1, height: 1, stone: 3, wood: 0, gold: 0 },
+        tower: { width: 2, height: 2, stone: 14, wood: 0, gold: 0 },
+        keep: { width: 3, height: 2, stone: 24, wood: 8, gold: 0 },
+        gate: { width: 1, height: 1, stone: 7, wood: 4, gold: 0 },
+        flag: { width: 1, height: 1, stone: 0, wood: 3, gold: 2 },
+        path: { width: 1, height: 1, stone: 1, wood: 0, gold: 0 },
+        tree: { width: 1, height: 1, stone: 0, wood: 2, gold: 0 },
+        soldier: { width: 1, height: 1, stone: 0, wood: 2, gold: 1 },
+      };
+
+      let buildings = [];
+      let resources = { stone: 90, wood: 30, gold: 12 };
+      let history = [];
+      let selected = 'wall';
+      let pointerTile = null;
+      let painting = false;
+      let lastPainted = '';
+      let nextId = 1;
+      let complete = false;
+      let previousGoals = '';
+      let raidState = 'building';
+      let raidRound = 0;
+      let castleHealth = 100;
+      let raiders = [];
+      let remainingRaiders = 0;
+      let spawnTimer = 0;
+      let lastRaidFrame = 0;
+
+      const decorations = [];
+      for (let i = 0; i < 78; i++) {
+        const x = (i * 197 + 61) % width;
+        const y = (i * 113 + 37) % height;
+        decorations.push({ x, y, size: 1 + (i % 3), shade: i % 2 ? '#668c4e' : '#739755' });
+      }
+
+      function say(message) {
+        status.textContent = message;
+        announcer.textContent = message;
+      }
+
+      function remember() {
+        history.push({
+          buildings: buildings.map(building => ({ ...building })),
+          resources: { ...resources },
+        });
+        undoButton.disabled = false;
+      }
+
+      function occupiedAt(column, row) {
+        return buildings.find(building =>
+          column >= building.x && column < building.x + building.width &&
+          row >= building.y && row < building.y + building.height
+        );
+      }
+
+      function canAfford(definition) {
+        return resources.stone >= definition.stone &&
+          resources.wood >= definition.wood &&
+          resources.gold >= definition.gold;
+      }
+
+      function place(column, row) {
+        const key = `${column},${row}`;
+        if (key === lastPainted) return;
+        lastPainted = key;
+        if (raidState === 'active') {
+          say('Your guards are fighting. Building opens again when the raid is over.');
+          return;
+        }
+        if (selected === 'remove') {
+          const building = occupiedAt(column, row);
+          if (!building) return;
+          remember();
+          buildings = buildings.filter(candidate => candidate.id !== building.id);
+          const cost = definitions[building.type];
+          resources.stone += Math.floor(cost.stone / 2);
+          resources.wood += Math.floor(cost.wood / 2);
+          resources.gold += Math.floor(cost.gold / 2);
+          say(`${building.type[0].toUpperCase()}${building.type.slice(1)} removed. Half the materials are back.`);
+          updateInterface();
+          return;
+        }
+
+        const definition = definitions[selected];
+        if (column < 0 || row < 0 || column + definition.width > columns || row + definition.height > rows) {
+          say('That piece would fall off the edge of the building grounds.');
+          return;
+        }
+        for (let x = column; x < column + definition.width; x++) {
+          for (let y = row; y < row + definition.height; y++) {
+            if (occupiedAt(x, y)) {
+              say('There is already something in the way. Choose a clear patch of meadow.');
+              return;
+            }
+          }
+        }
+        if (!canAfford(definition)) {
+          say('You need more supplies. Gather materials and try again.');
+          return;
+        }
+
+        remember();
+        resources.stone -= definition.stone;
+        resources.wood -= definition.wood;
+        resources.gold -= definition.gold;
+        buildings.push({
+          id: nextId++,
+          type: selected,
+          x: column,
+          y: row,
+          width: definition.width,
+          height: definition.height,
+        });
+        say(selected === 'soldier' ? 'Guard recruited and posted.' : `${selected[0].toUpperCase()}${selected.slice(1)} built.`);
+        updateInterface();
+      }
+
+      function updateGoals() {
+        const count = type => buildings.filter(building => building.type === type).length;
+        const wallCount = count('wall') + count('gate');
+        const goals = {
+          keep: count('keep') > 0,
+          towers: count('tower') >= 4,
+          walls: wallCount >= 12,
+          gate: count('gate') > 0,
+          flag: count('flag') > 0,
+          soldiers: count('soldier') >= 4,
+        };
+        const values = {
+          keep: `${Math.min(count('keep'), 1)} / 1`,
+          towers: `${Math.min(count('tower'), 4)} / 4`,
+          walls: `${Math.min(wallCount, 12)} / 12`,
+          gate: `${Math.min(count('gate'), 1)} / 1`,
+          flag: `${Math.min(count('flag'), 1)} / 1`,
+          soldiers: `${Math.min(count('soldier'), 4)} / 4`,
+        };
+        for (const [name, achieved] of Object.entries(goals)) {
+          const element = document.getElementById(`goal-${name}`);
+          element.classList.toggle('done', achieved);
+          element.querySelector('.goal-value').textContent = values[name];
+        }
+
+        const signature = Object.entries(goals).map(([name, value]) => `${name}:${value}`).join(',');
+        if (signature !== previousGoals) {
+          previousGoals = signature;
+          if (Object.values(goals).every(Boolean) && !complete) {
+            complete = true;
+            say('A castle fit for a king! Post your guards, then launch the first raid when you are ready.');
+          } else if (complete && !Object.values(goals).every(Boolean)) {
+            complete = false;
+          }
+        }
+      }
+
+      function updateInterface() {
+        stoneCount.textContent = resources.stone;
+        woodCount.textContent = resources.wood;
+        goldCount.textContent = resources.gold;
+        castleHealthValue.textContent = `${castleHealth}%`;
+        updateGoals();
+        undoButton.disabled = history.length === 0 || raidState === 'active';
+        if (raidState === 'active') {
+          raidRoundValue.textContent = `${raidRound} · Fight`;
+          raidButton.textContent = `Raid ${raidRound} in progress`;
+          raidButton.disabled = true;
+          gatherButton.disabled = true;
+        } else if (raidState === 'lost') {
+          raidRoundValue.textContent = 'Lost';
+          raidButton.textContent = 'Rebuild & retry';
+          raidButton.disabled = false;
+          gatherButton.disabled = false;
+        } else if (raidRound > 0) {
+          raidRoundValue.textContent = `${raidRound} · Clear`;
+          raidButton.textContent = `Start raid ${raidRound + 1}`;
+          raidButton.disabled = !complete;
+          gatherButton.disabled = false;
+        } else {
+          raidRoundValue.textContent = complete ? 'Ready' : 'Build';
+          raidButton.textContent = complete ? 'Start first raid' : 'Complete the castle to unlock raids';
+          raidButton.disabled = !complete;
+          gatherButton.disabled = false;
+        }
+      }
+
+      function startRaid() {
+        if (raidState === 'active') return;
+        if (raidState === 'lost') {
+          raidState = complete ? 'between' : 'building';
+          raidRound = 0;
+          castleHealth = 100;
+          raiders = [];
+          remainingRaiders = 0;
+          updateInterface();
+          draw();
+          say('The castle has been repaired. Build up your defences, then start a new raid.');
+          return;
+        }
+        if (!complete) {
+          say('Finish the castle challenge before starting a raid.');
+          return;
+        }
+
+        raidRound++;
+        raidState = 'active';
+        remainingRaiders = 2 + Math.min(raidRound, 5);
+        raiders = [];
+        spawnTimer = .25;
+        lastRaidFrame = 0;
+        for (const guard of buildings.filter(building => building.type === 'soldier')) {
+          guard.raidX = guard.x * tile + tile / 2;
+          guard.raidY = guard.y * tile + tile / 2;
+          guard.attackCooldown = 0;
+          guard.attackFlash = 0;
+        }
+        updateInterface();
+        say(`Raid ${raidRound}! Raiders are coming — your guards are moving to protect the keep.`);
+        requestAnimationFrame(raidFrame);
+      }
+
+      function spawnRaider() {
+        const side = Math.floor(Math.random() * 4);
+        const raider = {
+          x: side === 0 ? 0 : side === 1 ? width : Math.random() * width,
+          y: side === 2 ? 0 : side === 3 ? height : Math.random() * height,
+          health: 2 + Math.floor((raidRound - 1) / 3),
+          attackCooldown: 0,
+          hitTimer: 0,
+          speed: 58 + raidRound * 6,
+        };
+        raiders.push(raider);
+      }
+
+      function updateRaid(delta) {
+        if (remainingRaiders > 0) {
+          spawnTimer -= delta;
+          if (spawnTimer <= 0) {
+            spawnRaider();
+            remainingRaiders--;
+            spawnTimer = Math.max(.65, 1.35 - raidRound * .08);
+          }
+        }
+
+        const guards = buildings.filter(building => building.type === 'soldier');
+        for (const guard of guards) {
+          guard.attackCooldown = Math.max(0, (guard.attackCooldown || 0) - delta);
+          guard.attackFlash = Math.max(0, (guard.attackFlash || 0) - delta);
+          let target = null;
+          let closest = Infinity;
+          for (const raider of raiders) {
+            if (raider.health <= 0) continue;
+            const distance = Math.hypot(raider.x - guard.raidX, raider.y - guard.raidY);
+            if (distance < closest) {
+              closest = distance;
+              target = raider;
+            }
+          }
+          if (!target) continue;
+          const dx = target.x - guard.raidX;
+          const dy = target.y - guard.raidY;
+          if (closest > 34) {
+            guard.raidX += dx / closest * 92 * delta;
+            guard.raidY += dy / closest * 92 * delta;
+          } else if (guard.attackCooldown === 0) {
+            target.health--;
+            target.hitTimer = .2;
+            guard.attackCooldown = .72;
+            guard.attackFlash = .2;
+          }
+        }
+
+        const keep = buildings.find(building => building.type === 'keep');
+        const targetX = keep ? (keep.x + keep.width / 2) * tile : width / 2;
+        const targetY = keep ? (keep.y + keep.height / 2) * tile : height / 2;
+        for (const raider of raiders) {
+          if (raider.health <= 0) continue;
+          raider.hitTimer = Math.max(0, raider.hitTimer - delta);
+          raider.attackCooldown = Math.max(0, raider.attackCooldown - delta);
+          const dx = targetX - raider.x;
+          const dy = targetY - raider.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance > 30) {
+            raider.x += dx / distance * raider.speed * delta;
+            raider.y += dy / distance * raider.speed * delta;
+          } else if (raider.attackCooldown === 0) {
+            castleHealth = Math.max(0, castleHealth - 10);
+            raider.attackCooldown = 1;
+            castleHealthValue.textContent = `${castleHealth}%`;
+          }
+        }
+        raiders = raiders.filter(raider => raider.health > 0);
+
+        if (castleHealth === 0) {
+          raidState = 'lost';
+          updateInterface();
+          say(`The raiders broke through in raid ${raidRound}. Rebuild and retry when you are ready.`);
+          return;
+        }
+        if (remainingRaiders === 0 && raiders.length === 0) {
+          raidState = 'between';
+          castleHealth = Math.min(100, castleHealth + 12);
+          for (const guard of guards) {
+            delete guard.raidX;
+            delete guard.raidY;
+            delete guard.attackCooldown;
+            delete guard.attackFlash;
+          }
+          updateInterface();
+          say(`Raid ${raidRound} repelled! Your guards drove the raiders back. Castle health: ${castleHealth}%.`);
+        }
+      }
+
+      function raidFrame(timestamp) {
+        if (raidState !== 'active') return;
+        const delta = lastRaidFrame === 0 ? 0 : Math.min((timestamp - lastRaidFrame) / 1000, .05);
+        lastRaidFrame = timestamp;
+        updateRaid(delta);
+        draw();
+        if (raidState === 'active') requestAnimationFrame(raidFrame);
+      }
+
+      function selectTool(tool) {
+        selected = tool;
+        for (const button of tools) {
+          button.setAttribute('aria-pressed', String(button.dataset.tool === selected));
+        }
+        canvas.setAttribute('aria-label', `Castle building meadow. ${selected} selected. Click a tile to build.`);
+        say(`${selected[0].toUpperCase()}${selected.slice(1)} selected.`);
+        draw();
+      }
+
+      function roundRect(x, y, w, h, radius, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, radius);
+        ctx.fill();
+      }
+
+      function drawMeadow() {
+        ctx.fillStyle = '#86a963';
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = 'rgba(207, 220, 147, .18)';
+        ctx.beginPath();
+        ctx.ellipse(475, 280, 390, 285, -.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (const detail of decorations) {
+          ctx.fillStyle = detail.shade;
+          ctx.globalAlpha = .45;
+          ctx.beginPath();
+          ctx.arc(detail.x, detail.y, detail.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = 'rgba(54, 91, 52, .28)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= width; x += tile) {
+          ctx.beginPath();
+          ctx.moveTo(x + .5, 0);
+          ctx.lineTo(x + .5, height);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= height; y += tile) {
+          ctx.beginPath();
+          ctx.moveTo(0, y + .5);
+          ctx.lineTo(width, y + .5);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(235, 230, 190, .65)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(1.5, 1.5, width - 3, height - 3);
+      }
+
+      function drawWall(x, y) {
+        roundRect(x + 3, y + 7, tile - 6, tile - 10, 4, '#6d6c5a');
+        ctx.fillStyle = '#b7b19a';
+        ctx.fillRect(x + 4, y + 5, tile - 8, 24);
+        ctx.fillStyle = '#d2c9ad';
+        ctx.fillRect(x + 4, y + 5, tile - 8, 5);
+        ctx.fillStyle = '#918b76';
+        ctx.fillRect(x + 6, y + 17, 11, 2);
+        ctx.fillRect(x + 22, y + 25, 10, 2);
+        ctx.fillStyle = '#d2c9ad';
+        ctx.fillRect(x + 9, y + 30, 8, 2);
+        ctx.fillRect(x + 26, y + 13, 7, 2);
+        for (let block = 0; block < 4; block++) {
+          ctx.fillStyle = '#b7b19a';
+          ctx.fillRect(x + 6 + block * 9, y + 1, 6, 7);
+        }
+      }
+
+      function drawTower(x, y, w, h) {
+        const cx = x + w / 2;
+        const cy = y + h / 2 + 3;
+        ctx.fillStyle = 'rgba(35, 57, 39, .25)';
+        ctx.beginPath();
+        ctx.ellipse(cx + 2, cy + 6, w / 2 - 3, h / 2 - 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d1c5a5';
+        ctx.beginPath();
+        ctx.arc(cx, cy, w / 2 - 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#827c67';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = '#b3aa91';
+        for (let i = 0; i < 8; i++) {
+          const angle = i * Math.PI / 4;
+          ctx.fillRect(cx + Math.cos(angle) * (w / 2 - 6) - 3, cy + Math.sin(angle) * (h / 2 - 6) - 3, 6, 6);
+        }
+        ctx.fillStyle = '#72533a';
+        ctx.fillRect(cx - 5, cy + 5, 10, 15);
+        ctx.fillStyle = '#928872';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawKeep(x, y, w, h) {
+        ctx.fillStyle = 'rgba(35, 57, 39, .25)';
+        ctx.fillRect(x + 5, y + 9, w - 5, h - 9);
+        roundRect(x + 3, y + 4, w - 6, h - 9, 3, '#7b7867');
+        ctx.fillStyle = '#d4c9ac';
+        ctx.fillRect(x + 6, y + 6, w - 12, h - 14);
+        ctx.fillStyle = '#b9ae93';
+        for (let i = 0; i < 7; i++) ctx.fillRect(x + 8 + i * 15, y + 1, 9, 9);
+        ctx.fillStyle = '#8c856f';
+        for (let row = 0; row < 3; row++) {
+          ctx.fillRect(x + 11, y + 17 + row * 12, 14, 2);
+          ctx.fillRect(x + 37, y + 17 + row * 12, 20, 2);
+          ctx.fillRect(x + 68, y + 17 + row * 12, 19, 2);
+        }
+        ctx.fillStyle = '#704832';
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h - 14, 9, Math.PI, 0);
+        ctx.lineTo(x + w / 2 + 9, y + h - 5);
+        ctx.lineTo(x + w / 2 - 9, y + h - 5);
+        ctx.fill();
+        ctx.fillStyle = '#6f8e71';
+        ctx.fillRect(x + w / 2 - 2, y + 8, 4, 13);
+        ctx.fillRect(x + w / 2 - 9, y + 8, 18, 3);
+      }
+
+      function drawGate(x, y) {
+        ctx.fillStyle = '#b7b19a';
+        ctx.fillRect(x + 2, y + 5, tile - 4, tile - 10);
+        ctx.fillStyle = '#5c4431';
+        ctx.beginPath();
+        ctx.arc(x + tile / 2, y + 34, 12, Math.PI, 0);
+        ctx.lineTo(x + tile / 2 + 12, y + 36);
+        ctx.lineTo(x + tile / 2 - 12, y + 36);
+        ctx.fill();
+        ctx.strokeStyle = '#a47a4f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 13, y + 31);
+        ctx.lineTo(x + 13, y + 39);
+        ctx.moveTo(x + 27, y + 31);
+        ctx.lineTo(x + 27, y + 39);
+        ctx.stroke();
+        ctx.fillStyle = '#d2c9ad';
+        for (let i = 0; i < 4; i++) ctx.fillRect(x + 4 + i * 9, y + 1, 6, 7);
+      }
+
+      function drawFlag(x, y) {
+        ctx.fillStyle = 'rgba(35, 57, 39, .25)';
+        ctx.fillRect(x + 14, y + 30, 15, 5);
+        ctx.fillStyle = '#eee0bf';
+        ctx.fillRect(x + 20, y + 7, 3, 28);
+        ctx.fillStyle = '#bd5142';
+        ctx.beginPath();
+        ctx.moveTo(x + 23, y + 8);
+        ctx.lineTo(x + 37, y + 13);
+        ctx.lineTo(x + 23, y + 19);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f2d077';
+        ctx.beginPath();
+        ctx.arc(x + 28, y + 13, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawPath(x, y) {
+        roundRect(x + 3, y + 3, tile - 6, tile - 6, 5, '#bca982');
+        ctx.strokeStyle = 'rgba(112, 91, 64, .4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + 5, y + 20);
+        ctx.lineTo(x + 35, y + 20);
+        ctx.moveTo(x + 20, y + 5);
+        ctx.lineTo(x + 20, y + 35);
+        ctx.stroke();
+      }
+
+      function drawTree(x, y) {
+        ctx.fillStyle = 'rgba(35, 57, 39, .28)';
+        ctx.beginPath();
+        ctx.ellipse(x + 22, y + 33, 14, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#79563b';
+        ctx.fillRect(x + 18, y + 20, 8, 15);
+        ctx.fillStyle = '#3e754b';
+        ctx.beginPath();
+        ctx.arc(x + 21, y + 16, 13, 0, Math.PI * 2);
+        ctx.arc(x + 13, y + 21, 8, 0, Math.PI * 2);
+        ctx.arc(x + 29, y + 21, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(185, 210, 117, .35)';
+        ctx.beginPath();
+        ctx.arc(x + 18, y + 12, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawSoldier(x, y) {
+        ctx.fillStyle = 'rgba(35, 57, 39, .28)';
+        ctx.beginPath();
+        ctx.ellipse(x + 21, y + 35, 12, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#79563b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 32, y + 34);
+        ctx.lineTo(x + 32, y + 5);
+        ctx.stroke();
+        ctx.fillStyle = '#d4c9ac';
+        ctx.beginPath();
+        ctx.moveTo(x + 32, y + 2);
+        ctx.lineTo(x + 28, y + 9);
+        ctx.lineTo(x + 36, y + 9);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#344e58';
+        ctx.fillRect(x + 13, y + 23, 7, 11);
+        ctx.fillRect(x + 23, y + 23, 7, 11);
+        roundRect(x + 12, y + 15, 18, 14, 4, '#4d765d');
+        ctx.fillStyle = '#c9ad66';
+        ctx.fillRect(x + 12, y + 19, 18, 3);
+        ctx.fillStyle = '#d5a77c';
+        ctx.beginPath();
+        ctx.arc(x + 21, y + 11, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b7aa80';
+        ctx.beginPath();
+        ctx.arc(x + 21, y + 9, 7, Math.PI, 0);
+        ctx.lineTo(x + 28, y + 11);
+        ctx.lineTo(x + 14, y + 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#52728a';
+        ctx.beginPath();
+        ctx.moveTo(x + 10, y + 18);
+        ctx.lineTo(x + 15, y + 16);
+        ctx.lineTo(x + 16, y + 28);
+        ctx.lineTo(x + 10, y + 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#d2bd85';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      function drawRaider(raider) {
+        const x = raider.x;
+        const y = raider.y;
+        const body = raider.hitTimer > 0 ? '#f0d7b6' : '#9a4939';
+        ctx.fillStyle = 'rgba(35, 57, 39, .3)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 13, 12, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#584338';
+        ctx.fillRect(x - 7, y + 5, 5, 10);
+        ctx.fillRect(x + 2, y + 5, 5, 10);
+        roundRect(x - 10, y - 8, 20, 17, 5, body);
+        ctx.fillStyle = '#d1a878';
+        ctx.beginPath();
+        ctx.arc(x, y - 11, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#655b49';
+        ctx.beginPath();
+        ctx.arc(x, y - 13, 7, Math.PI, 0);
+        ctx.lineTo(x + 7, y - 9);
+        ctx.lineTo(x - 7, y - 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ddd0b0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 8, y - 3);
+        ctx.lineTo(x + 16, y + 4);
+        ctx.stroke();
+        ctx.fillStyle = '#451f1b';
+        ctx.fillRect(x - 13, y - 22, 26, 4);
+        ctx.fillStyle = '#df6654';
+        ctx.fillRect(x - 13, y - 22, 26 * Math.max(0, raider.health) / (2 + Math.floor((raidRound - 1) / 3)), 4);
+      }
+
+      function drawBuilding(building) {
+        const x = building.x * tile;
+        const y = building.y * tile;
+        const w = building.width * tile;
+        const h = building.height * tile;
+        if (building.type === 'wall') drawWall(x, y);
+        if (building.type === 'tower') drawTower(x, y, w, h);
+        if (building.type === 'keep') drawKeep(x, y, w, h);
+        if (building.type === 'gate') drawGate(x, y);
+        if (building.type === 'flag') drawFlag(x, y);
+        if (building.type === 'path') drawPath(x, y);
+        if (building.type === 'tree') drawTree(x, y);
+        if (building.type === 'soldier') {
+          drawSoldier(
+            Number.isFinite(building.raidX) ? building.raidX - tile / 2 : x,
+            Number.isFinite(building.raidY) ? building.raidY - tile / 2 : y
+          );
+        }
+      }
+
+      function drawPreview() {
+        if (!pointerTile) return;
+        const definition = definitions[selected];
+        if (selected === 'remove') {
+          const building = occupiedAt(pointerTile.x, pointerTile.y);
+          if (!building) return;
+          ctx.fillStyle = 'rgba(200, 57, 47, .24)';
+          ctx.fillRect(building.x * tile, building.y * tile, building.width * tile, building.height * tile);
+          return;
+        }
+        if (!definition || pointerTile.x < 0 || pointerTile.y < 0 ||
+            pointerTile.x + definition.width > columns || pointerTile.y + definition.height > rows) return;
+        let valid = canAfford(definition);
+        for (let x = pointerTile.x; x < pointerTile.x + definition.width; x++) {
+          for (let y = pointerTile.y; y < pointerTile.y + definition.height; y++) {
+            if (occupiedAt(x, y)) valid = false;
+          }
+        }
+        ctx.fillStyle = valid ? 'rgba(245, 239, 199, .3)' : 'rgba(197, 63, 49, .28)';
+        ctx.strokeStyle = valid ? 'rgba(255, 249, 218, .9)' : 'rgba(255, 210, 195, .9)';
+        ctx.lineWidth = 2;
+        ctx.fillRect(pointerTile.x * tile + 2, pointerTile.y * tile + 2, definition.width * tile - 4, definition.height * tile - 4);
+        ctx.strokeRect(pointerTile.x * tile + 3, pointerTile.y * tile + 3, definition.width * tile - 6, definition.height * tile - 6);
+      }
+
+      function draw() {
+        drawMeadow();
+        for (const building of buildings) drawBuilding(building);
+        for (const raider of raiders) drawRaider(raider);
+        drawPreview();
+      }
+
+      function updatePointer(event) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) * width / rect.width;
+        const y = (event.clientY - rect.top) * height / rect.height;
+        pointerTile = {
+          x: Math.floor(x / tile),
+          y: Math.floor(y / tile),
+        };
+        draw();
+        if (painting) place(pointerTile.x, pointerTile.y);
+      }
+
+      for (const button of tools) {
+        button.addEventListener('click', () => selectTool(button.dataset.tool));
+      }
+
+      canvas.addEventListener('pointermove', updatePointer);
+      canvas.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        canvas.focus();
+        painting = true;
+        lastPainted = '';
+        canvas.setPointerCapture(event.pointerId);
+        updatePointer(event);
+        place(pointerTile.x, pointerTile.y);
+      });
+      canvas.addEventListener('pointerup', () => { painting = false; lastPainted = ''; });
+      canvas.addEventListener('pointercancel', () => { painting = false; lastPainted = ''; });
+      canvas.addEventListener('pointerleave', () => {
+        if (!painting) {
+          pointerTile = null;
+          draw();
+        }
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.target instanceof HTMLButtonElement) return;
+        if (event.key === 'Escape') {
+          selectTool('remove');
+          return;
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const index = Number(event.key) - 1;
+        if (index >= 0 && index < tools.length) {
+          selectTool(tools[index].dataset.tool);
+        } else if ((event.key === 'z' || event.key === 'Z') && history.length > 0) {
+          undoButton.click();
+        }
+      });
+
+      undoButton.addEventListener('click', () => {
+        const snapshot = history.pop();
+        if (!snapshot) return;
+        buildings = snapshot.buildings;
+        resources = snapshot.resources;
+        undoButton.disabled = history.length === 0;
+        say('Last building action undone.');
+        updateInterface();
+        draw();
+      });
+
+      gatherButton.addEventListener('click', () => {
+        remember();
+        resources.stone += 24;
+        resources.wood += 12;
+        resources.gold += 2;
+        say('Supplies gathered: +24 stone, +12 timber, +2 gold.');
+        updateInterface();
+      });
+
+      raidButton.addEventListener('click', startRaid);
+
+      document.getElementById('clear-button').addEventListener('click', () => {
+        if (buildings.length === 0) {
+          say('The plot is already clear.');
+          return;
+        }
+        if (!window.confirm('Clear every building and start fresh?')) return;
+        buildings = [];
+        resources = { stone: 90, wood: 30, gold: 12 };
+        history = [];
+        complete = false;
+        previousGoals = '';
+        nextId = 1;
+        raidState = 'building';
+        raidRound = 0;
+        castleHealth = 100;
+        raiders = [];
+        remainingRaiders = 0;
+        lastRaidFrame = 0;
+        undoButton.disabled = true;
+        say('Fresh meadow! Your supplies have been restocked.');
+        updateInterface();
+        draw();
+      });
+
+      updateInterface();
+      draw();
+    })();
+  </script>
+</body>
+</html>
